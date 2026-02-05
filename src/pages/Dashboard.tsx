@@ -4,14 +4,24 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { LeadsTable } from "@/components/dashboard/LeadsTable";
-import { DashboardStats, DashboardMode } from "@/components/dashboard/DashboardStats";
+import {
+  DashboardStats,
+  DashboardMode,
+} from "@/components/dashboard/DashboardStats";
 import { LoadsTable } from "@/components/loads/LoadsTable";
 import { AppHeader } from "@/components/AppHeader";
 import { useToast } from "@/hooks/use-toast";
 import { useLoads } from "@/hooks/useLoads";
 import { useRealtimeDashboard } from "@/hooks/useRealtimeDashboard";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { X, CheckCircle, Package, RotateCcw, Plus, RefreshCw } from "lucide-react";
+import {
+  X,
+  CheckCircle,
+  Package,
+  RotateCcw,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SmartSearchInput } from "@/components/dashboard/SmartSearchInput";
 import { normalizeStateSearch } from "@/lib/stateMapping";
@@ -52,22 +62,28 @@ const Dashboard = () => {
   const { impersonatedAgencyId, isImpersonating } = useImpersonation();
   const { timezone } = useUserTimezone();
   const isAdmin = role === "agency_admin" || role === "super_admin";
-  
+
   // Enable browser push notifications for new leads
   useLeadNotifications();
-  
+
   // Use impersonated agency if set, otherwise use user's agency
-  const effectiveAgencyId = isImpersonating ? impersonatedAgencyId : userAgencyId;
+  const effectiveAgencyId = isImpersonating
+    ? impersonatedAgencyId
+    : userAgencyId;
   const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState<DashboardMode>("pending");
   const [searchQuery, setSearchQuery] = useState("");
   const [ownerFilter, setOwnerFilter] = useState<"all" | "my">("all");
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [createLoadOpen, setCreateLoadOpen] = useState(false);
-  const [highlightedLeadPhone, setHighlightedLeadPhone] = useState<string | null>(null);
-  const [highlightedLoadNumber, setHighlightedLoadNumber] = useState<string | null>(null);
+  const [highlightedLeadPhone, setHighlightedLeadPhone] = useState<
+    string | null
+  >(null);
+  const [highlightedLoadNumber, setHighlightedLoadNumber] = useState<
+    string | null
+  >(null);
   const [showResetBanner, setShowResetBanner] = useState(false);
-  
+
   // Check if reset banner should be shown (admins only, once)
   useEffect(() => {
     if (isAdmin && typeof window !== "undefined") {
@@ -77,12 +93,12 @@ const Dashboard = () => {
       }
     }
   }, [isAdmin]);
-  
+
   const dismissResetBanner = () => {
     localStorage.setItem(RESET_BANNER_KEY, "true");
     setShowResetBanner(false);
   };
-  
+
   // Rails store for persistent state
   const {
     hydrated,
@@ -101,32 +117,36 @@ const Dashboard = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't trigger if user is typing
       const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
+      if (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable
+      ) {
         return;
       }
-      
+
       // ⌘/Ctrl + K = toggle right rail
       if ((e.metaKey || e.ctrlKey) && e.key === "k" && !e.shiftKey) {
         e.preventDefault();
         setRightOpen(!rightOpen);
       }
-      
+
       // ⌘/Ctrl + Shift + K = toggle left rail
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "K") {
         e.preventDefault();
         setLeftOpen(!leftOpen);
       }
     };
-    
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [leftOpen, rightOpen, setLeftOpen, setRightOpen]);
-  
+
   // Handle URL params for deep-linking to leads/loads
   useEffect(() => {
     const leadPhone = searchParams.get("lead");
     const loadNumber = searchParams.get("load");
-    
+
     if (leadPhone) {
       // Switch to pending mode and highlight the lead
       setMode("pending");
@@ -135,7 +155,7 @@ const Dashboard = () => {
       searchParams.delete("lead");
       setSearchParams(searchParams, { replace: true });
     }
-    
+
     if (loadNumber) {
       // Switch to open mode and highlight the load
       setMode("open");
@@ -145,10 +165,10 @@ const Dashboard = () => {
       setSearchParams(searchParams, { replace: true });
     }
   }, [searchParams, setSearchParams]);
-  
+
   // Enable real-time updates
   useRealtimeDashboard();
-  
+
   // Fetch user's agency_id first (used by other queries)
   const { data: agencyMember } = useQuery({
     queryKey: ["agency_member", user?.id],
@@ -166,7 +186,7 @@ const Dashboard = () => {
 
   // Get today's date string in user's timezone
   const todayDateStr = useMemo(() => getTodayDateString(timezone), [timezone]);
-  
+
   // Initialize agent_daily_state for today if it doesn't exist (zeros out KPIs)
   const { data: dailyStateExists } = useQuery({
     queryKey: ["agent-daily-state-exists", user?.id, todayDateStr],
@@ -213,8 +233,15 @@ const Dashboard = () => {
           }
         });
     }
-  }, [user, agencyMember?.agency_id, dailyStateExists, todayDateStr, timezone, queryClient]);
-  
+  }, [
+    user,
+    agencyMember?.agency_id,
+    dailyStateExists,
+    todayDateStr,
+    timezone,
+    queryClient,
+  ]);
+
   // Fetch loads
   const { loads, loading: loadsLoading, refetch: refetchLoads } = useLoads();
 
@@ -241,7 +268,9 @@ const Dashboard = () => {
       if (!effectiveAgencyId) return [];
       const { data, error } = await supabase
         .from("ai_call_summaries")
-        .select("id, created_at, duration_secs, call_outcome, termination_reason, summary_title, summary_short, external_number, conversation_id, is_high_intent, carrier_name, carrier_usdot, transcript")
+        .select(
+          "id, created_at, duration_secs, call_outcome, termination_reason, summary_title, summary_short, external_number, conversation_id, is_high_intent, carrier_name, carrier_usdot, transcript",
+        )
         .eq("agency_id", effectiveAgencyId)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -253,17 +282,20 @@ const Dashboard = () => {
 
   // Build a map of phone -> lead status for enriching calls
   const phoneToLeadStatus = useMemo(() => {
-    const map = new Map<string, 'pending' | 'claimed' | 'closed' | 'booked'>();
-    leads.forEach(lead => {
+    const map = new Map<string, "pending" | "claimed" | "closed" | "booked">();
+    leads.forEach((lead) => {
       if (lead.caller_phone) {
         // Normalize phone to match
-        const phone = lead.caller_phone.replace(/\D/g, '');
+        const phone = lead.caller_phone.replace(/\D/g, "");
         // Keep the most recent/most progressed status
         const existing = map.get(phone);
-        if (!existing || 
-            (existing === 'pending' && lead.status !== 'pending') ||
-            (existing === 'claimed' && (lead.status === 'booked' || lead.status === 'closed')) ||
-            (existing === 'closed' && lead.status === 'booked')) {
+        if (
+          !existing ||
+          (existing === "pending" && lead.status !== "pending") ||
+          (existing === "claimed" &&
+            (lead.status === "booked" || lead.status === "closed")) ||
+          (existing === "closed" && lead.status === "booked")
+        ) {
           map.set(phone, lead.status);
         }
       }
@@ -273,8 +305,8 @@ const Dashboard = () => {
 
   // Enrich calls with lead status
   const calls = useMemo(() => {
-    return rawCalls.map(call => {
-      const phone = (call.external_number || '').replace(/\D/g, '');
+    return rawCalls.map((call) => {
+      const phone = (call.external_number || "").replace(/\D/g, "");
       const leadStatus = phone ? phoneToLeadStatus.get(phone) : null;
       return { ...call, lead_status: leadStatus };
     });
@@ -299,12 +331,24 @@ const Dashboard = () => {
       toast({ title: "Lead claimed successfully" });
     },
     onError: (error) => {
-      toast({ title: "Failed to claim lead", description: error.message, variant: "destructive" });
+      toast({
+        title: "Failed to claim lead",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ leadId, status, action }: { leadId: string; status: LeadStatus; action?: 'release' | 'reopen' }) => {
+    mutationFn: async ({
+      leadId,
+      status,
+      action,
+    }: {
+      leadId: string;
+      status: LeadStatus;
+      action?: "release" | "reopen";
+    }) => {
       const updateData: Record<string, unknown> = { status };
       if (action === "release" || action === "reopen") {
         updateData.claimed_by = null;
@@ -318,7 +362,10 @@ const Dashboard = () => {
       } else if (status === "closed") {
         updateData.closed_at = new Date().toISOString();
       }
-      const { error } = await supabase.from("leads").update(updateData).eq("id", leadId);
+      const { error } = await supabase
+        .from("leads")
+        .update(updateData)
+        .eq("id", leadId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -326,16 +373,23 @@ const Dashboard = () => {
       toast({ title: "Lead status updated" });
     },
     onError: (error) => {
-      toast({ title: "Failed to update lead", description: error.message, variant: "destructive" });
+      toast({
+        title: "Failed to update lead",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
   // Backfill mutation for syncing ElevenLabs calls
   const backfillMutation = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("backfill-elevenlabs-calls", {
-        body: { days_back: 30 },
-      });
+      const { data, error } = await supabase.functions.invoke(
+        "backfill-elevenlabs-calls",
+        {
+          body: { days_back: 30 },
+        },
+      );
       if (error) throw error;
       return data;
     },
@@ -348,7 +402,11 @@ const Dashboard = () => {
       });
     },
     onError: (error) => {
-      toast({ title: "Sync failed", description: error.message, variant: "destructive" });
+      toast({
+        title: "Sync failed",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -379,10 +437,12 @@ const Dashboard = () => {
   const stats = useMemo(() => {
     const todayStart = new Date(todayWindow.startTs);
     const todayEnd = new Date(todayWindow.endTs);
-    
+
     // Open loads - real-time count (these don't reset, they show current inventory)
-    const openLoadsCount = loads.filter((l) => l.status === "open" && l.is_active).length;
-    
+    const openLoadsCount = loads.filter(
+      (l) => l.status === "open" && l.is_active,
+    ).length;
+
     // Claimed TODAY only - filter by claimed_at timestamp
     const claimedTodayLoads = loads.filter((l) => {
       if (l.status !== "claimed" || !l.is_active || !l.claimed_at) return false;
@@ -395,27 +455,27 @@ const Dashboard = () => {
       return claimedAt >= todayStart && claimedAt <= todayEnd;
     }).length;
     const claimedTodayCount = claimedTodayLoads + claimedTodayLeads;
-    
+
     // Leads created TODAY only - filter by created_at timestamp
     const pendingLeadsTodayCount = leads.filter((l) => {
       if (l.status !== "pending") return false;
       const createdAt = new Date(l.created_at);
       return createdAt >= todayStart && createdAt <= todayEnd;
     }).length;
-    
+
     // AI Calls TODAY - always compute from calls data (agent_daily_state may not be synced)
     const aiCallsTodayCount = calls.filter((c) => {
       const createdAt = new Date(c.created_at);
       return createdAt >= todayStart && createdAt <= todayEnd;
     }).length;
-    
+
     // Booked TODAY - compute from loads
     const bookedTodayCount = loads.filter((l) => {
       if (!l.booked_at) return false;
       const bookedAt = new Date(l.booked_at);
       return bookedAt >= todayStart && bookedAt <= todayEnd;
     }).length;
-    
+
     return {
       openToday: openLoadsCount,
       claimedToday: claimedTodayCount,
@@ -433,7 +493,9 @@ const Dashboard = () => {
     }
     if (searchQuery.trim()) {
       const searchTerms = normalizeStateSearch(searchQuery);
-      const isStateAbbr = searchQuery.trim().length === 2 && /^[a-zA-Z]{2}$/.test(searchQuery.trim());
+      const isStateAbbr =
+        searchQuery.trim().length === 2 &&
+        /^[a-zA-Z]{2}$/.test(searchQuery.trim());
       result = result.filter((l) => {
         const loadNumber = l.load_number?.toLowerCase() || "";
         const pickupCity = l.pickup_city?.toLowerCase().trim() || "";
@@ -465,7 +527,9 @@ const Dashboard = () => {
     }
     if (searchQuery.trim()) {
       const searchTerms = normalizeStateSearch(searchQuery);
-      const isStateAbbr = searchQuery.trim().length === 2 && /^[a-zA-Z]{2}$/.test(searchQuery.trim());
+      const isStateAbbr =
+        searchQuery.trim().length === 2 &&
+        /^[a-zA-Z]{2}$/.test(searchQuery.trim());
       result = result.filter((l) => {
         const loadNumber = l.load_number?.toLowerCase() || "";
         const pickupCity = l.pickup_city?.toLowerCase().trim() || "";
@@ -474,7 +538,11 @@ const Dashboard = () => {
         const destState = l.dest_state?.toLowerCase().trim() || "";
         return searchTerms.some((term) => {
           if (isStateAbbr && term.length === 2) {
-            return pickupState === term || destState === term || loadNumber.includes(term);
+            return (
+              pickupState === term ||
+              destState === term ||
+              loadNumber.includes(term)
+            );
           }
           return (
             loadNumber.includes(term) ||
@@ -493,19 +561,20 @@ const Dashboard = () => {
   const filteredPendingLeads = useMemo(() => {
     const todayStart = new Date(todayWindow.startTs);
     const todayEnd = new Date(todayWindow.endTs);
-    
+
     let result = leads.filter((l) => {
       if (l.status !== "pending") return false;
       const createdAt = new Date(l.created_at);
       return createdAt >= todayStart && createdAt <= todayEnd;
     });
-    
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      result = result.filter((l) =>
-        l.caller_name?.toLowerCase().includes(q) ||
-        l.caller_phone?.toLowerCase().includes(q) ||
-        l.caller_company?.toLowerCase().includes(q)
+      result = result.filter(
+        (l) =>
+          l.caller_name?.toLowerCase().includes(q) ||
+          l.caller_phone?.toLowerCase().includes(q) ||
+          l.caller_company?.toLowerCase().includes(q),
       );
     }
     return result;
@@ -519,10 +588,11 @@ const Dashboard = () => {
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      result = result.filter((l) =>
-        l.caller_name?.toLowerCase().includes(q) ||
-        l.caller_phone?.toLowerCase().includes(q) ||
-        l.caller_company?.toLowerCase().includes(q)
+      result = result.filter(
+        (l) =>
+          l.caller_name?.toLowerCase().includes(q) ||
+          l.caller_phone?.toLowerCase().includes(q) ||
+          l.caller_company?.toLowerCase().includes(q),
       );
     }
     return result;
@@ -531,17 +601,18 @@ const Dashboard = () => {
   const filteredCalls = useMemo(() => {
     const todayStart = new Date(todayWindow.startTs);
     const todayEnd = new Date(todayWindow.endTs);
-    
+
     let result = calls.filter((c) => {
       const createdAt = new Date(c.created_at);
       return createdAt >= todayStart && createdAt <= todayEnd;
     });
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      result = result.filter((c) =>
-        c.external_number?.toLowerCase().includes(q) ||
-        c.summary_title?.toLowerCase().includes(q) ||
-        c.summary_short?.toLowerCase().includes(q)
+      result = result.filter(
+        (c) =>
+          c.external_number?.toLowerCase().includes(q) ||
+          c.summary_title?.toLowerCase().includes(q) ||
+          c.summary_short?.toLowerCase().includes(q),
       );
     }
     return result;
@@ -550,7 +621,7 @@ const Dashboard = () => {
   const filteredBookedLoads = useMemo(() => {
     const todayStart = new Date(todayWindow.startTs);
     const todayEnd = new Date(todayWindow.endTs);
-    
+
     let result = loads.filter((l) => {
       if (l.status !== "booked" || !l.booked_at) return false;
       const bookedAt = new Date(l.booked_at);
@@ -561,7 +632,9 @@ const Dashboard = () => {
     }
     if (searchQuery.trim()) {
       const searchTerms = normalizeStateSearch(searchQuery);
-      const isStateAbbr = searchQuery.trim().length === 2 && /^[a-zA-Z]{2}$/.test(searchQuery.trim());
+      const isStateAbbr =
+        searchQuery.trim().length === 2 &&
+        /^[a-zA-Z]{2}$/.test(searchQuery.trim());
       result = result.filter((l) => {
         const loadNumber = l.load_number?.toLowerCase() || "";
         const pickupCity = l.pickup_city?.toLowerCase().trim() || "";
@@ -570,7 +643,11 @@ const Dashboard = () => {
         const destState = l.dest_state?.toLowerCase().trim() || "";
         return searchTerms.some((term) => {
           if (isStateAbbr && term.length === 2) {
-            return pickupState === term || destState === term || loadNumber.includes(term);
+            return (
+              pickupState === term ||
+              destState === term ||
+              loadNumber.includes(term)
+            );
           }
           return (
             loadNumber.includes(term) ||
@@ -588,11 +665,16 @@ const Dashboard = () => {
   // Get current filtered data based on mode
   const getCurrentData = () => {
     switch (mode) {
-      case "open": return filteredOpenLoads;
-      case "claimed": return [...filteredClaimedLoads, ...filteredClaimedLeads];
-      case "pending": return filteredPendingLeads;
-      case "calls": return filteredCalls;
-      case "booked": return filteredBookedLoads;
+      case "open":
+        return filteredOpenLoads;
+      case "claimed":
+        return [...filteredClaimedLoads, ...filteredClaimedLeads];
+      case "pending":
+        return filteredPendingLeads;
+      case "calls":
+        return filteredCalls;
+      case "booked":
+        return filteredBookedLoads;
     }
   };
 
@@ -620,7 +702,7 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       <AppHeader />
-      
+
       {/* System Reset Banner - Admin only, dismissible */}
       {showResetBanner && (
         <div className="bg-emerald-500/10 border-b border-emerald-500/20">
@@ -628,7 +710,8 @@ const Dashboard = () => {
             <div className="flex items-center gap-3">
               <CheckCircle className="h-5 w-5 text-emerald-500" />
               <p className="text-sm text-emerald-700 dark:text-emerald-300">
-                <span className="font-semibold">System reset completed.</span> Tracking restarted — fresh data begins today.
+                <span className="font-semibold">System reset completed.</span>{" "}
+                Tracking restarted — fresh data begins today.
               </p>
             </div>
             <button
@@ -641,34 +724,44 @@ const Dashboard = () => {
           </div>
         </div>
       )}
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        
         {/* Welcome Banner with name + weather */}
         <WelcomeBanner />
-        
+
         {/* Agent Performance Banner */}
-        <AgentPerformanceBanner userId={user.id} agencyId={agencyMember?.agency_id} />
-        
+        <AgentPerformanceBanner
+          userId={user.id}
+          agencyId={agencyMember?.agency_id}
+        />
+
         {/* KPI Cards as view toggles */}
-        <DashboardStats stats={stats} activeMode={mode} onModeChange={setMode} />
+        <DashboardStats
+          stats={stats}
+          activeMode={mode}
+          onModeChange={setMode}
+        />
 
         {/* Controls bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-foreground">{modeTitles[mode]}</h2>
+            <h2 className="text-lg font-semibold text-foreground">
+              {modeTitles[mode]}
+            </h2>
             <span className="text-sm text-muted-foreground">
               ({getCurrentData().length} items)
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Button 
-              size="sm" 
+            <Button
+              size="sm"
               variant="outline"
               onClick={() => backfillMutation.mutate()}
               disabled={backfillMutation.isPending}
             >
-              <RefreshCw className={`h-4 w-4 mr-1 ${backfillMutation.isPending ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`h-4 w-4 mr-1 ${backfillMutation.isPending ? "animate-spin" : ""}`}
+              />
               {backfillMutation.isPending ? "Syncing..." : "Sync Calls"}
             </Button>
             <Button size="sm" onClick={() => setCreateLoadOpen(true)}>
@@ -692,10 +785,16 @@ const Dashboard = () => {
             onValueChange={(v) => v && setOwnerFilter(v as "all" | "my")}
             className="border border-border rounded-md bg-card"
           >
-            <ToggleGroupItem value="all" className="px-4 text-sm data-[state=on]:bg-muted">
+            <ToggleGroupItem
+              value="all"
+              className="px-4 text-sm data-[state=on]:bg-muted"
+            >
               {ownerLabels[mode].all}
             </ToggleGroupItem>
-            <ToggleGroupItem value="my" className="px-4 text-sm data-[state=on]:bg-muted">
+            <ToggleGroupItem
+              value="my"
+              className="px-4 text-sm data-[state=on]:bg-muted"
+            >
               {ownerLabels[mode].my}
             </ToggleGroupItem>
           </ToggleGroup>
@@ -717,7 +816,11 @@ const Dashboard = () => {
 
         {/* Single unified table based on mode */}
         {mode === "open" && (
-          <LoadsTable loads={filteredOpenLoads} loading={loadsLoading} onRefresh={refetchLoads} />
+          <LoadsTable
+            loads={filteredOpenLoads}
+            loading={loadsLoading}
+            onRefresh={refetchLoads}
+          />
         )}
 
         {mode === "claimed" && (
@@ -725,35 +828,52 @@ const Dashboard = () => {
             {/* Claimed Loads */}
             {filteredClaimedLoads.length > 0 && (
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-2">Claimed Loads ({filteredClaimedLoads.length})</h3>
-                <LoadsTable loads={filteredClaimedLoads} loading={loadsLoading} onRefresh={refetchLoads} />
+                <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                  Claimed Loads ({filteredClaimedLoads.length})
+                </h3>
+                <LoadsTable
+                  loads={filteredClaimedLoads}
+                  loading={loadsLoading}
+                  onRefresh={refetchLoads}
+                />
               </div>
             )}
-            
+
             {/* Claimed Leads */}
             {filteredClaimedLeads.length > 0 && (
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-2">Claimed Leads ({filteredClaimedLeads.length})</h3>
+                <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                  Claimed Leads ({filteredClaimedLeads.length})
+                </h3>
                 <LeadsTable
                   leads={filteredClaimedLeads}
                   isLoading={leadsLoading}
                   currentUserId={user.id}
                   agencyId={agencyMember?.agency_id}
                   onClaimLead={(id) => claimMutation.mutate(id)}
-                  onUpdateStatus={(id, status, action) => updateStatusMutation.mutate({ leadId: id, status, action })}
+                  onUpdateStatus={(id, status, action) =>
+                    updateStatusMutation.mutate({ leadId: id, status, action })
+                  }
                   showClaimedBy
                 />
               </div>
             )}
-            
+
             {/* Empty state */}
-            {filteredClaimedLoads.length === 0 && filteredClaimedLeads.length === 0 && !loadsLoading && !leadsLoading && (
-              <div className="rounded-lg border border-border bg-card p-12 text-center">
-                <Package className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
-                <p className="text-lg font-medium text-foreground">No claimed items</p>
-                <p className="text-sm text-muted-foreground mt-1">Claim a load or lead to get started</p>
-              </div>
-            )}
+            {filteredClaimedLoads.length === 0 &&
+              filteredClaimedLeads.length === 0 &&
+              !loadsLoading &&
+              !leadsLoading && (
+                <div className="rounded-lg border border-border bg-card p-12 text-center">
+                  <Package className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
+                  <p className="text-lg font-medium text-foreground">
+                    No claimed items
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Claim a load or lead to get started
+                  </p>
+                </div>
+              )}
           </div>
         )}
 
@@ -764,7 +884,9 @@ const Dashboard = () => {
             currentUserId={user.id}
             agencyId={agencyMember?.agency_id}
             onClaimLead={(id) => claimMutation.mutate(id)}
-            onUpdateStatus={(id, status, action) => updateStatusMutation.mutate({ leadId: id, status, action })}
+            onUpdateStatus={(id, status, action) =>
+              updateStatusMutation.mutate({ leadId: id, status, action })
+            }
             highlightPhone={highlightedLeadPhone}
             onHighlightConsumed={() => setHighlightedLeadPhone(null)}
           />
@@ -775,7 +897,11 @@ const Dashboard = () => {
         )}
 
         {mode === "booked" && (
-          <LoadsTable loads={filteredBookedLoads} loading={loadsLoading} onRefresh={refetchLoads} />
+          <LoadsTable
+            loads={filteredBookedLoads}
+            loading={loadsLoading}
+            onRefresh={refetchLoads}
+          />
         )}
       </div>
 
@@ -806,9 +932,9 @@ const Dashboard = () => {
       )}
 
       {/* AI Assistant Drawer (full chat) */}
-      <AIAssistantDrawer 
-        open={aiDrawerOpen} 
-        onOpenChange={setAiDrawerOpen} 
+      <AIAssistantDrawer
+        open={aiDrawerOpen}
+        onOpenChange={setAiDrawerOpen}
         agencyId={agencyMember?.agency_id || null}
       />
 
