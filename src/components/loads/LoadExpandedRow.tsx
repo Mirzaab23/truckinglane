@@ -3,7 +3,16 @@ import { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LoadDetailsGrid, formatLoadNotes } from "./LoadNotes";
-import { Copy, Check, BookOpen, X, RotateCcw, UserCheck, Unlock, ShieldCheck } from "lucide-react";
+import {
+  Copy,
+  Check,
+  BookOpen,
+  X,
+  RotateCcw,
+  UserCheck,
+  Unlock,
+  ShieldCheck,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -13,10 +22,15 @@ type Load = Tables<"loads">;
 
 interface LoadExpandedRowProps {
   load: Load;
+  isDemo?: boolean;
   onStatusChange: () => void;
 }
 
-export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) {
+export function LoadExpandedRow({
+  load,
+  isDemo = false,
+  onStatusChange,
+}: LoadExpandedRowProps) {
   const [copied, setCopied] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [coveredDialogOpen, setCoveredDialogOpen] = useState(false);
@@ -29,48 +43,72 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const updateStatus = async (newStatus: string, additionalFields: Record<string, unknown> = {}) => {
+  const updateStatus = async (
+    newStatus: string,
+    additionalFields: Record<string, unknown> = {},
+  ) => {
     setUpdating(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      const updateData: Record<string, unknown> = { status: newStatus, ...additionalFields };
-      
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      const updateData: Record<string, unknown> = {
+        status: newStatus,
+        ...additionalFields,
+      };
+
       if (newStatus === "claimed" && user) {
         updateData.claimed_by = user.id;
         updateData.claimed_at = new Date().toISOString();
       } else if (newStatus === "booked" && user) {
         updateData.booked_by = user.id;
         updateData.booked_at = new Date().toISOString();
-        
-        const { data: attribution, error: attrError } = await supabase
-          .rpc('attribute_booking_to_lead', {
+
+        const { data: attribution, error: attrError } = await supabase.rpc(
+          "attribute_booking_to_lead",
+          {
             _load_id: load.id,
             _agency_id: load.agency_id,
-            _lead_id: null
-          });
-        
+            _lead_id: null,
+          },
+        );
+
         if (attrError) {
           console.error("Attribution error:", attrError);
-        } else if (attribution && typeof attribution === 'object' && 'matched' in attribution && attribution.matched) {
-          const attrResult = attribution as { matched: boolean; match_type?: string };
-          toast.success(`AI-attributed booking! Match type: ${attrResult.match_type}`);
+        } else if (
+          attribution &&
+          typeof attribution === "object" &&
+          "matched" in attribution &&
+          attribution.matched
+        ) {
+          const attrResult = attribution as {
+            matched: boolean;
+            match_type?: string;
+          };
+          toast.success(
+            `AI-attributed booking! Match type: ${attrResult.match_type}`,
+          );
         }
 
         // Generate keyword suggestions from the booked load
-        supabase.functions.invoke('keyword-analytics', {
-          body: {
-            action: 'generate_suggestions',
-            load_id: load.id,
-            agency_id: load.agency_id,
-          }
-        }).then(({ data, error }) => {
-          if (error) {
-            console.error("Keyword suggestion error:", error);
-          } else if (data?.added > 0) {
-            console.log(`Generated ${data.added} keyword suggestions from booked load`);
-          }
-        });
+        supabase.functions
+          .invoke("keyword-analytics", {
+            body: {
+              action: "generate_suggestions",
+              load_id: load.id,
+              agency_id: load.agency_id,
+            },
+          })
+          .then(({ data, error }) => {
+            if (error) {
+              console.error("Keyword suggestion error:", error);
+            } else if (data?.added > 0) {
+              console.log(
+                `Generated ${data.added} keyword suggestions from booked load`,
+              );
+            }
+          });
       } else if (newStatus === "closed") {
         updateData.closed_at = new Date().toISOString();
       } else if (newStatus === "open") {
@@ -80,7 +118,7 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
         updateData.booked_at = null;
         updateData.closed_at = null;
         updateData.close_reason = null;
-        updateData.booked_source = 'manual';
+        updateData.booked_source = "manual";
         updateData.booked_lead_id = null;
         updateData.booked_call_id = null;
       }
@@ -94,9 +132,9 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
 
       const statusMessages: Record<string, string> = {
         claimed: "claimed",
-        booked: "booked", 
+        booked: "booked",
         closed: "closed",
-        open: "released"
+        open: "released",
       };
       toast.success(`Load ${statusMessages[newStatus] || newStatus}`);
       onStatusChange();
@@ -112,9 +150,11 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
     setUpdating(true);
     setCoveredDialogOpen(false);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       const now = new Date().toISOString();
-      
+
       // Close the load as covered
       const { error: loadError } = await supabase
         .from("loads")
@@ -141,13 +181,21 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
           .neq("status", "closed"); // Don't double-close
 
         // Log lead event (fire-and-forget)
-        const eventMeta = { load_id: load.id, close_reason: "covered" } as unknown as Json;
-        supabase.from("lead_events").insert([{
-          lead_id: load.booked_lead_id,
-          agent_id: user?.id,
-          event_type: "closed_as_covered",
-          meta: eventMeta,
-        }]).then(() => {});
+        const eventMeta = {
+          load_id: load.id,
+          close_reason: "covered",
+        } as unknown as Json;
+        supabase
+          .from("lead_events")
+          .insert([
+            {
+              lead_id: load.booked_lead_id,
+              agent_id: user?.id,
+              event_type: "closed_as_covered",
+              meta: eventMeta,
+            },
+          ])
+          .then(() => {});
       }
 
       toast.success("Load closed as covered");
@@ -190,33 +238,43 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
         confirmLabel="Close as Covered"
         onConfirm={handleCloseCovered}
       />
-      
+
       <div className="bg-muted/20 border-t px-4 py-3 space-y-3">
         {/* Compact Header Row */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Badge className={`${statusStyles[load.status] || statusStyles.open} text-xs`}>
+            <Badge
+              className={`${statusStyles[load.status] || statusStyles.open} text-xs`}
+            >
               {getStatusLabel()}
             </Badge>
             {load.is_per_ton && (
-              <Badge variant="outline" className="text-xs text-muted-foreground">
+              <Badge
+                variant="outline"
+                className="text-xs text-muted-foreground"
+              >
                 Per-ton
               </Badge>
             )}
             {load.close_reason === "covered" && (
-              <Badge variant="outline" className="text-xs bg-green-500/10 text-green-700 border-green-500/30">
+              <Badge
+                variant="outline"
+                className="text-xs bg-green-500/10 text-green-700 border-green-500/30"
+              >
                 <ShieldCheck className="h-3 w-3 mr-1" />
                 Covered
               </Badge>
             )}
           </div>
-          
+
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">#{load.load_number}</span>
+            <span className="font-medium text-foreground">
+              #{load.load_number}
+            </span>
             <span>•</span>
             <span>{load.template_type}</span>
           </div>
-          
+
           <Button
             variant="outline"
             size="sm"
@@ -242,7 +300,7 @@ export function LoadExpandedRow({ load, onStatusChange }: LoadExpandedRowProps) 
 
         {/* Action Bar */}
         <div className="flex items-center gap-2 pt-2 border-t border-border/50">
-          {load.status === "open" && (
+          {load.status === "open" && !isDemo && (
             <>
               <Button
                 size="sm"

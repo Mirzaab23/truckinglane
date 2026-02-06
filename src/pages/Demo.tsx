@@ -342,6 +342,7 @@ function DemoDashboardContent() {
               <LoadsTable
                 loads={filteredLoads}
                 loading={false}
+                isDemo={true}
                 onRefresh={handleRefresh}
               />
             )}

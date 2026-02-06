@@ -1,4 +1,9 @@
-import { useParams, useNavigate, Navigate } from "react-router-dom";
+import {
+  useParams,
+  useNavigate,
+  useLocation,
+  Navigate,
+} from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,9 +13,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  ArrowLeft, Package, MapPin, Calendar, DollarSign, Truck, 
-  Scale, Ruler, AlertTriangle, Home, RefreshCw
+import {
+  ArrowLeft,
+  Package,
+  MapPin,
+  Calendar,
+  DollarSign,
+  Truck,
+  Scale,
+  Ruler,
+  AlertTriangle,
+  Home,
+  RefreshCw,
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Tables } from "@/integrations/supabase/types";
@@ -21,8 +35,10 @@ type LoadStatus = "open" | "claimed" | "booked" | "closed";
 
 const statusStyles: Record<LoadStatus, string> = {
   open: "bg-[hsl(25,95%,53%)]/15 text-[hsl(25,95%,40%)] border-[hsl(25,95%,53%)]/30",
-  claimed: "bg-[hsl(210,80%,50%)]/15 text-[hsl(210,80%,40%)] border-[hsl(210,80%,50%)]/30",
-  booked: "bg-[hsl(145,63%,42%)]/15 text-[hsl(145,63%,32%)] border-[hsl(145,63%,42%)]/30",
+  claimed:
+    "bg-[hsl(210,80%,50%)]/15 text-[hsl(210,80%,40%)] border-[hsl(210,80%,50%)]/30",
+  booked:
+    "bg-[hsl(145,63%,42%)]/15 text-[hsl(145,63%,32%)] border-[hsl(145,63%,42%)]/30",
   closed: "bg-muted text-muted-foreground border-border",
 };
 
@@ -66,7 +82,13 @@ function LoadDetailSkeleton() {
 }
 
 // Error state component
-function LoadDetailError({ error, onBack }: { error: Error | null; onBack: () => void }) {
+function LoadDetailError({
+  error,
+  onBack,
+}: {
+  error: Error | null;
+  onBack: () => void;
+}) {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -84,7 +106,8 @@ function LoadDetailError({ error, onBack }: { error: Error | null; onBack: () =>
             Failed to load details
           </h2>
           <p className="text-muted-foreground text-sm mb-4">
-            {error?.message || "An unexpected error occurred while fetching the load."}
+            {error?.message ||
+              "An unexpected error occurred while fetching the load."}
           </p>
           <div className="flex justify-center gap-2">
             <Button variant="outline" onClick={onBack}>
@@ -121,14 +144,15 @@ function LoadNotFound({ onBack }: { onBack: () => void }) {
             Load not found
           </h2>
           <p className="text-muted-foreground text-sm mb-4">
-            This load may have been deleted or you don't have permission to view it.
+            This load may have been deleted or you don't have permission to view
+            it.
           </p>
           <div className="flex justify-center gap-2">
             <Button variant="outline" onClick={onBack}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Go Back
             </Button>
-            <Button onClick={() => window.location.href = "/dashboard"}>
+            <Button onClick={() => (window.location.href = "/dashboard")}>
               <Home className="mr-2 h-4 w-4" />
               Dashboard
             </Button>
@@ -158,9 +182,10 @@ function LoadPermissionDenied({ onBack }: { onBack: () => void }) {
             Permission denied
           </h2>
           <p className="text-muted-foreground text-sm mb-4">
-            You don't have permission to view this load. Please sign in or contact your administrator.
+            You don't have permission to view this load. Please sign in or
+            contact your administrator.
           </p>
-          <Button onClick={() => window.location.href = "/auth"}>
+          <Button onClick={() => (window.location.href = "/auth")}>
             Sign In
           </Button>
         </Card>
@@ -172,9 +197,13 @@ function LoadPermissionDenied({ onBack }: { onBack: () => void }) {
 function LoadDetailContent() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Check for demo load data passed via state
+  const demoLoad = (location.state as any)?.demoLoad as Load | undefined;
 
   // Debug logging (dev only)
   if (process.env.NODE_ENV === "development") {
@@ -190,11 +219,22 @@ function LoadDetailContent() {
     }
   };
 
-  const { data: load, isLoading, error, isError } = useQuery({
+  const {
+    data: load,
+    isLoading,
+    error,
+    isError,
+  } = useQuery({
     queryKey: ["load", id],
     queryFn: async () => {
+      // If this is a demo load, return it directly
+      if (demoLoad) {
+        console.log("[LoadDetail] Using demo load:", demoLoad.id);
+        return demoLoad;
+      }
+
       console.log("[LoadDetail] Fetching load:", id);
-      
+
       const { data, error } = await supabase
         .from("loads")
         .select("*")
@@ -210,10 +250,10 @@ function LoadDetailContent() {
         }
         throw error;
       }
-      
+
       return data;
     },
-    enabled: !!user && !!id,
+    enabled: !!id && (!!user || !!demoLoad),
     retry: (failureCount, error) => {
       // Don't retry permission errors
       if (error instanceof Error && error.message === "PERMISSION_DENIED") {
@@ -280,7 +320,12 @@ function LoadDetailContent() {
     if (error instanceof Error && error.message === "PERMISSION_DENIED") {
       return <LoadPermissionDenied onBack={handleBack} />;
     }
-    return <LoadDetailError error={error instanceof Error ? error : null} onBack={handleBack} />;
+    return (
+      <LoadDetailError
+        error={error instanceof Error ? error : null}
+        onBack={handleBack}
+      />
+    );
   }
 
   // Not found
@@ -309,7 +354,7 @@ function LoadDetailContent() {
           [DEBUG] Route ID: {id} | Load ID: {load.id} | Status: {status}
         </div>
       )}
-      
+
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Button variant="ghost" onClick={handleBack} className="mb-6">
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -325,7 +370,8 @@ function LoadDetailContent() {
                 Load #{load.load_number || "—"}
               </h1>
               <p className="text-muted-foreground mt-1">
-                Created {format(new Date(load.created_at), "MMMM d, yyyy 'at' h:mm a")}
+                Created{" "}
+                {format(new Date(load.created_at), "MMMM d, yyyy 'at' h:mm a")}
               </p>
             </div>
             <Badge className={statusStyles[status]}>
@@ -334,47 +380,48 @@ function LoadDetailContent() {
           </div>
 
           {/* Actions */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-wrap gap-3">
-                {status === "open" && (
-                  <Button
-                    onClick={() => updateStatusMutation.mutate("claimed")}
-                    disabled={updateStatusMutation.isPending}
-                  >
-                    Claim Load
-                  </Button>
-                )}
-                {status === "claimed" && (
-                  <>
+          {!demoLoad && (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex flex-wrap gap-3">
+                  {status === "open" && (
                     <Button
-                      onClick={() => updateStatusMutation.mutate("booked")}
+                      onClick={() => updateStatusMutation.mutate("claimed")}
                       disabled={updateStatusMutation.isPending}
                     >
-                      Book Load
+                      Claim Load
                     </Button>
+                  )}
+                  {status === "claimed" && (
+                    <>
+                      <Button
+                        onClick={() => updateStatusMutation.mutate("booked")}
+                        disabled={updateStatusMutation.isPending}
+                      >
+                        Book Load
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => updateStatusMutation.mutate("open")}
+                        disabled={updateStatusMutation.isPending}
+                      >
+                        Release
+                      </Button>
+                    </>
+                  )}
+                  {(status === "booked" || status === "closed") && (
                     <Button
                       variant="outline"
                       onClick={() => updateStatusMutation.mutate("open")}
                       disabled={updateStatusMutation.isPending}
                     >
-                      Release
+                      Reopen
                     </Button>
-                  </>
-                )}
-                {(status === "booked" || status === "closed") && (
-                  <Button
-                    variant="outline"
-                    onClick={() => updateStatusMutation.mutate("open")}
-                    disabled={updateStatusMutation.isPending}
-                  >
-                    Reopen
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
           {/* Route Details */}
           <Card>
             <CardHeader>
@@ -386,25 +433,33 @@ function LoadDetailContent() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground font-medium">Pickup</p>
+                  <p className="text-sm text-muted-foreground font-medium">
+                    Pickup
+                  </p>
                   <p className="text-foreground">
                     {load.pickup_city && load.pickup_state
                       ? `${load.pickup_city}, ${load.pickup_state}`
                       : load.pickup_location_raw || "—"}
                   </p>
                   {load.pickup_zip && (
-                    <p className="text-xs text-muted-foreground">{load.pickup_zip}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {load.pickup_zip}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground font-medium">Delivery</p>
+                  <p className="text-sm text-muted-foreground font-medium">
+                    Delivery
+                  </p>
                   <p className="text-foreground">
                     {load.dest_city && load.dest_state
                       ? `${load.dest_city}, ${load.dest_state}`
                       : load.dest_location_raw || "—"}
                   </p>
                   {load.dest_zip && (
-                    <p className="text-xs text-muted-foreground">{load.dest_zip}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {load.dest_zip}
+                    </p>
                   )}
                 </div>
               </div>
@@ -416,14 +471,20 @@ function LoadDetailContent() {
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <div>
                     <p className="text-xs text-muted-foreground">Ship Date</p>
-                    <p className="text-sm font-medium">{load.ship_date || "—"}</p>
+                    <p className="text-sm font-medium">
+                      {load.ship_date || "—"}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <div>
-                    <p className="text-xs text-muted-foreground">Delivery Date</p>
-                    <p className="text-sm font-medium">{load.delivery_date || "—"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Delivery Date
+                    </p>
+                    <p className="text-sm font-medium">
+                      {load.delivery_date || "—"}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -437,7 +498,9 @@ function LoadDetailContent() {
                   <Truck className="h-4 w-4 text-muted-foreground" />
                   <div>
                     <p className="text-xs text-muted-foreground">Trailer</p>
-                    <p className="text-sm font-medium">{load.trailer_type || "—"}</p>
+                    <p className="text-sm font-medium">
+                      {load.trailer_type || "—"}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -461,7 +524,9 @@ function LoadDetailContent() {
                 <div>
                   <p className="text-sm text-muted-foreground">Target Pay</p>
                   <p className="text-lg font-semibold">
-                    {load.target_pay ? `$${load.target_pay.toLocaleString()}` : "TBD"}
+                    {load.target_pay
+                      ? `$${load.target_pay.toLocaleString()}`
+                      : "TBD"}
                   </p>
                 </div>
                 <div>
@@ -471,9 +536,13 @@ function LoadDetailContent() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Target Commission</p>
+                  <p className="text-sm text-muted-foreground">
+                    Target Commission
+                  </p>
                   <p className="text-lg font-semibold">
-                    {load.target_commission ? `$${load.target_commission.toLocaleString()}` : "—"}
+                    {load.target_commission
+                      ? `$${load.target_commission.toLocaleString()}`
+                      : "—"}
                   </p>
                 </div>
               </div>
@@ -493,7 +562,9 @@ function LoadDetailContent() {
                 <div>
                   <p className="text-sm text-muted-foreground">Weight</p>
                   <p className="font-medium">
-                    {load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : "—"}
+                    {load.weight_lbs
+                      ? `${load.weight_lbs.toLocaleString()} lbs`
+                      : "—"}
                   </p>
                 </div>
                 <div>
@@ -501,7 +572,9 @@ function LoadDetailContent() {
                   <p className="font-medium">{load.commodity || "—"}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Trailer Footage</p>
+                  <p className="text-sm text-muted-foreground">
+                    Trailer Footage
+                  </p>
                   <p className="font-medium">
                     {load.trailer_footage ? `${load.trailer_footage} ft` : "—"}
                   </p>
@@ -509,7 +582,9 @@ function LoadDetailContent() {
                 <div>
                   <p className="text-sm text-muted-foreground">Tarps</p>
                   <p className="font-medium">
-                    {load.tarp_required ? `Yes (${load.tarp_size || load.tarps || "Standard"})` : "No"}
+                    {load.tarp_required
+                      ? `Yes (${load.tarp_size || load.tarps || "Standard"})`
+                      : "No"}
                   </p>
                 </div>
               </div>
@@ -520,7 +595,9 @@ function LoadDetailContent() {
           {load.load_call_script && (
             <Card>
               <CardHeader>
-                <CardTitle className="font-serif text-xl">Call Script</CardTitle>
+                <CardTitle className="font-serif text-xl">
+                  Call Script
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-foreground whitespace-pre-wrap text-sm leading-relaxed">

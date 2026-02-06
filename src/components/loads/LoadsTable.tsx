@@ -11,7 +11,15 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronRight, Package, ArrowUpDown, Filter, X, ExternalLink } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Package,
+  ArrowUpDown,
+  Filter,
+  X,
+  ExternalLink,
+} from "lucide-react";
 import { LoadExpandedRow } from "./LoadExpandedRow";
 import {
   Select,
@@ -28,17 +36,29 @@ import {
 
 type Load = Tables<"loads">;
 
-type SortOption = "none" | "template_type" | "pickup_city" | "pickup_state" | "dest_city" | "dest_state";
+type SortOption =
+  | "none"
+  | "template_type"
+  | "pickup_city"
+  | "pickup_state"
+  | "dest_city"
+  | "dest_state";
 
 interface LoadsTableProps {
   loads: Load[];
   loading: boolean;
+  isDemo?: boolean;
   onRefresh: () => void;
 }
 
 const INITIAL_DISPLAY_COUNT = 25;
 
-export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
+export function LoadsTable({
+  loads,
+  loading,
+  isDemo = false,
+  onRefresh,
+}: LoadsTableProps) {
   const navigate = useNavigate();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [displayCount, setDisplayCount] = useState(INITIAL_DISPLAY_COUNT);
@@ -47,9 +67,18 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
   const [destStateFilter, setDestStateFilter] = useState<string>("all");
   const [clientFilter, setClientFilter] = useState<string>("all");
 
-  const handleNavigateToDetail = (loadId: string, e?: React.MouseEvent) => {
+  const handleNavigateToDetail = (
+    loadId: string,
+    load?: Load,
+    e?: React.MouseEvent,
+  ) => {
     e?.stopPropagation();
-    navigate(`/loads/${loadId}`);
+    if (load && isDemo) {
+      // For demo mode, pass the load data via state
+      navigate(`/loads/${loadId}`, { state: { demoLoad: load } });
+    } else {
+      navigate(`/loads/${loadId}`);
+    }
   };
 
   const toggleExpand = (id: string) => {
@@ -61,19 +90,25 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
     const pickupSet = new Set<string>();
     const destSet = new Set<string>();
     const clientSet = new Set<string>();
-    
+
     loads.forEach((load) => {
-      if (load.pickup_state?.trim()) pickupSet.add(load.pickup_state.trim().toUpperCase());
-      if (load.dest_state?.trim()) destSet.add(load.dest_state.trim().toUpperCase());
+      if (load.pickup_state?.trim())
+        pickupSet.add(load.pickup_state.trim().toUpperCase());
+      if (load.dest_state?.trim())
+        destSet.add(load.dest_state.trim().toUpperCase());
       if (load.template_type) clientSet.add(load.template_type);
     });
-    
+
     return {
       pickupStates: Array.from(pickupSet).sort(),
       destStates: Array.from(destSet).sort(),
       clients: Array.from(clientSet).sort((a, b) => {
         // Custom order: VMS first, then Adelphia, then Aljex
-        const order: Record<string, number> = { vms_email: 1, adelphia_xlsx: 2, aljex_flat: 3 };
+        const order: Record<string, number> = {
+          vms_email: 1,
+          adelphia_xlsx: 2,
+          aljex_flat: 3,
+        };
         return (order[a] || 99) - (order[b] || 99);
       }),
     };
@@ -82,26 +117,26 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
   // Apply filters then sort
   const filteredAndSortedLoads = useMemo(() => {
     let result = loads;
-    
+
     // Apply client filter
     if (clientFilter !== "all") {
       result = result.filter((l) => l.template_type === clientFilter);
     }
-    
+
     // Apply pickup state filter
     if (pickupStateFilter !== "all") {
       result = result.filter(
-        (l) => l.pickup_state?.trim().toUpperCase() === pickupStateFilter
+        (l) => l.pickup_state?.trim().toUpperCase() === pickupStateFilter,
       );
     }
-    
+
     // Apply dest state filter
     if (destStateFilter !== "all") {
       result = result.filter(
-        (l) => l.dest_state?.trim().toUpperCase() === destStateFilter
+        (l) => l.dest_state?.trim().toUpperCase() === destStateFilter,
       );
     }
-    
+
     // Apply sorting
     if (sortBy !== "none") {
       result = [...result].sort((a, b) => {
@@ -121,11 +156,14 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
         return aVal.localeCompare(bVal);
       });
     }
-    
+
     return result;
   }, [loads, clientFilter, pickupStateFilter, destStateFilter, sortBy]);
 
-  const hasActiveFilters = clientFilter !== "all" || pickupStateFilter !== "all" || destStateFilter !== "all";
+  const hasActiveFilters =
+    clientFilter !== "all" ||
+    pickupStateFilter !== "all" ||
+    destStateFilter !== "all";
 
   const clearFilters = () => {
     setClientFilter("all");
@@ -135,8 +173,10 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
 
   const statusStyles: Record<string, string> = {
     open: "bg-[hsl(25,95%,53%)]/15 text-[hsl(25,95%,40%)] border-[hsl(25,95%,53%)]/30",
-    claimed: "bg-[hsl(210,80%,50%)]/15 text-[hsl(210,80%,40%)] border-[hsl(210,80%,50%)]/30",
-    booked: "bg-[hsl(145,63%,42%)]/15 text-[hsl(145,63%,32%)] border-[hsl(145,63%,42%)]/30",
+    claimed:
+      "bg-[hsl(210,80%,50%)]/15 text-[hsl(210,80%,40%)] border-[hsl(210,80%,50%)]/30",
+    booked:
+      "bg-[hsl(145,63%,42%)]/15 text-[hsl(145,63%,32%)] border-[hsl(145,63%,42%)]/30",
     closed: "bg-muted text-muted-foreground border-border",
   };
 
@@ -163,22 +203,28 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
     // For per-ton loads - show "$X / ton" when rate exists
     if (load.is_per_ton) {
       if (load.rate_raw && load.rate_raw > 0) {
-        return { display: `$${load.rate_raw.toLocaleString()}`, isPerTon: true };
+        return {
+          display: `$${load.rate_raw.toLocaleString()}`,
+          isPerTon: true,
+        };
       }
       // Only show TBD when rate is truly missing/blank
       return { display: "TBD", isPerTon: false };
     }
-    
+
     // For flat rate loads
     if (load.customer_invoice_total && load.customer_invoice_total > 0) {
-      return { display: `$${load.customer_invoice_total.toLocaleString()}`, isPerTon: false };
+      return {
+        display: `$${load.customer_invoice_total.toLocaleString()}`,
+        isPerTon: false,
+      };
     }
-    
+
     // Fallback to rate_raw if available
     if (load.rate_raw && load.rate_raw > 0) {
       return { display: `$${load.rate_raw.toLocaleString()}`, isPerTon: false };
     }
-    
+
     // Only show TBD when no rate data exists at all
     return { display: "TBD", isPerTon: false };
   };
@@ -191,7 +237,10 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
         <div className="flex items-center gap-2">
           <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm text-muted-foreground">Sort:</span>
-          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+          <Select
+            value={sortBy}
+            onValueChange={(v) => setSortBy(v as SortOption)}
+          >
             <SelectTrigger className="w-[160px] h-8 text-sm bg-background">
               <SelectValue placeholder="No sorting" />
             </SelectTrigger>
@@ -220,7 +269,11 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
               <SelectItem value="all">All</SelectItem>
               {clients.map((client) => (
                 <SelectItem key={client} value={client}>
-                  {client === "vms_email" ? "VMS" : client === "adelphia_xlsx" ? "Adelphia" : "Aljex"}
+                  {client === "vms_email"
+                    ? "VMS"
+                    : client === "adelphia_xlsx"
+                      ? "Adelphia"
+                      : "Aljex"}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -230,7 +283,10 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
         {/* Filter by Pickup State */}
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">Pickup:</span>
-          <Select value={pickupStateFilter} onValueChange={setPickupStateFilter}>
+          <Select
+            value={pickupStateFilter}
+            onValueChange={setPickupStateFilter}
+          >
             <SelectTrigger className="w-[100px] h-8 text-sm bg-background">
               <SelectValue placeholder="All" />
             </SelectTrigger>
@@ -283,20 +339,38 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
           </span>
         )}
       </div>
-      
+
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50 border-b border-border">
             <TableHead className="w-10"></TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">Load #</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">Client</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">Ship Date</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">Pickup</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">Delivery</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground text-right">Invoice</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground text-right">Target Pay</TableHead>
-            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">Status</TableHead>
-            <TableHead className="w-[60px] text-xs uppercase tracking-wide font-medium text-muted-foreground">Actions</TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Load #
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Client
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Ship Date
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Pickup
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Delivery
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground text-right">
+              Invoice
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground text-right">
+              Target Pay
+            </TableHead>
+            <TableHead className="text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Status
+            </TableHead>
+            <TableHead className="w-[60px] text-xs uppercase tracking-wide font-medium text-muted-foreground">
+              Actions
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -316,13 +390,15 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
                       <ChevronRight className="h-4 w-4" />
                     )}
                   </TableCell>
-                  <TableCell className="font-medium">{load.load_number || "—"}</TableCell>
+                  <TableCell className="font-medium">
+                    {load.load_number || "—"}
+                  </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="text-xs">
-                      {load.template_type === "adelphia_xlsx" 
-                        ? "Adelphia" 
-                        : load.template_type === "vms_email" 
-                          ? "VMS" 
+                      {load.template_type === "adelphia_xlsx"
+                        ? "Adelphia"
+                        : load.template_type === "vms_email"
+                          ? "VMS"
                           : "Aljex"}
                     </Badge>
                   </TableCell>
@@ -343,7 +419,11 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
                       return (
                         <>
                           {rate.display}
-                          {rate.isPerTon && <span className="text-xs text-muted-foreground ml-1">/ ton</span>}
+                          {rate.isPerTon && (
+                            <span className="text-xs text-muted-foreground ml-1">
+                              / ton
+                            </span>
+                          )}
                         </>
                       );
                     })()}
@@ -354,17 +434,27 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
                       : "TBD"}
                   </TableCell>
                   <TableCell>
-                    <Badge className={statusStyles[load.status] || statusStyles.open}>
-                      {load.status === "booked" ? "Booked" : load.status === "closed" ? "Closed" : load.status === "claimed" ? "Claimed" : "Open"}
+                    <Badge
+                      className={statusStyles[load.status] || statusStyles.open}
+                    >
+                      {load.status === "booked"
+                        ? "Booked"
+                        : load.status === "closed"
+                          ? "Closed"
+                          : load.status === "claimed"
+                            ? "Claimed"
+                            : "Open"}
                     </Badge>
                   </TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={(e) => handleNavigateToDetail(load.id, e)}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) =>
+                            handleNavigateToDetail(load.id, load, e)
+                          }
                           className="h-7 w-7 p-0"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -377,7 +467,11 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
                 {expandedId === load.id && (
                   <TableRow key={`${load.id}-expanded`}>
                     <TableCell colSpan={10} className="p-0">
-                      <LoadExpandedRow load={load} onStatusChange={onRefresh} />
+                      <LoadExpandedRow
+                        load={load}
+                        isDemo={isDemo}
+                        onStatusChange={onRefresh}
+                      />
                     </TableCell>
                   </TableRow>
                 )}
@@ -386,7 +480,7 @@ export function LoadsTable({ loads, loading, onRefresh }: LoadsTableProps) {
           })}
         </TableBody>
       </Table>
-      
+
       {/* Load More / Show All */}
       {filteredAndSortedLoads.length > displayCount && (
         <div className="flex items-center justify-center gap-3 py-4 border-t border-border">

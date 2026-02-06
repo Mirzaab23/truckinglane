@@ -9,15 +9,19 @@ function getGreeting(): string {
 
 function getFormattedDateTime(): string {
   const now = new Date();
-  return now.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }) + " • " + now.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
+  return (
+    now.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }) +
+    " • " +
+    now.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+  );
 }
 
 export function DemoWelcomeBanner() {
@@ -37,17 +41,22 @@ export function DemoWelcomeBanner() {
       {/* Background decoration */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-[hsl(var(--safety-orange))]/5 rounded-full -translate-y-1/2 translate-x-1/2" />
       <div className="absolute bottom-0 left-1/2 w-24 h-24 bg-[hsl(var(--safety-orange))]/5 rounded-full translate-y-1/2" />
-      
+
       <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-            {getGreeting()}, <span className="text-[hsl(var(--safety-orange))]">{firstName}</span>
+            {getGreeting()},{" "}
+            <span className="text-[hsl(var(--safety-orange))]">
+              {firstName}
+            </span>
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {getFormattedDateTime()}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Let's move some freight today!
+          <p className="text-s text-muted-foreground mt-0.5">
+            This Page contains the Demo Data.
+            <br />
+            You can test the Open Loads by Calling
           </p>
         </div>
 
